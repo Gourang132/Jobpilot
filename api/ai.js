@@ -1,27 +1,25 @@
-const SYS = {
-  match: `You score how well a candidate fits a job. Use ONLY the candidate text. Be strict: 90+ only if nearly every requirement is evidenced. Return ONLY JSON: {"score":0-100,"reasons":["..."],"missing":["..."]}`,
-  kit: `You tailor a resume for one job. Use ONLY facts present in the candidate text: never invent skills, employers, dates, titles or metrics. Select the most relevant bullets, reorder, and mirror the job's keywords where the candidate truly has them. Return ONLY JSON: {"resume_markdown":"full tailored resume in markdown","email_subject":"","email_body":"under 120 words, specific to the role, no fluff"}`
-};
+const nodemailer = require('nodemailer');
 
 module.exports = async (req, res) => {
   if (req.method !== 'POST') return res.status(405).end();
   if (!process.env.APP_PASSCODE || req.headers['x-pass'] !== process.env.APP_PASSCODE)
     return res.status(401).json({ error: 'Wrong access code' });
-  const { task, candidate, job } = req.body || {};
-  if (!SYS[task] || !candidate || !job) return res.status(400).json({ error: 'Missing resume or job' });
-  const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
-  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY },
-    body: JSON.stringify({
-      systemInstruction: { parts: [{ text: SYS[task] }] },
-      contents: [{ role: 'user', parts: [{ text: `CANDIDATE:\n${candidate.slice(0, 12000)}\n\nJOB:\n${job.slice(0, 6000)}` }] }],
-      generationConfig: { responseMimeType: 'application/json', maxOutputTokens: task === 'kit' ? 4000 : 1500 }
-    })
-  });
-  const d = await r.json();
-  if (r.status === 429) return res.status(429).json({ error: 'Rate limit, retrying' });
-  if (!r.ok) return res.status(500).json({ error: d.error?.message || 'API error' });
-  const t = (d.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('').replace(/```json|```/g, '').trim();
-  try { res.json(JSON.parse(t)); } catch { res.status(500).json({ error: 'Bad model output, try again' }); }
+  const { GMAIL_USER: user, GMAIL_APP_PASSWORD: pass } = process.env;
+  if (!user || !pass)
+    return res.status(500).json({ error: 'Gmail is not set up. Add GMAIL_USER and GMAIL_APP_PASSWORD in Vercel, then redeploy.' });
+  const { to, subject, body, filename, pdf } = req.body || {};
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to || '') || !subject || !body)
+    return res.status(400).json({ error: 'Need a valid recipient, subject and message' });
+  try {
+    const t = nodemailer.createTransport({ service: 'gmail', auth: { user, pass: pass.replace(/\s/g, '') } });
+    await t.sendMail({
+      from: user, to,
+      subject: String(subject).slice(0, 200),
+      text: String(body).slice(0, 5000),
+      attachments: pdf ? [{ filename: String(filename || 'Resume.pdf').slice(0, 80), content: pdf, encoding: 'base64', contentType: 'application/pdf' }] : []
+    });
+    res.json({ ok: true });
+  } catch (e) {
+    res.status(500).json({ error: 'Gmail refused: ' + e.message });
+  }
 };
