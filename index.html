@@ -2,11 +2,11 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>JobPilot: easy to access, always available, easy to apply</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--bg:#000;--card:#0d0d10;--line:#26262c;--tx:#f2f2f6;--mut:#9b9ba7;--blue:#378fe9;--blue2:#0a66c2}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.55 Sora,system-ui,sans-serif}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.55 Inter,system-ui,sans-serif}
 a{color:var(--blue)}
 nav{position:sticky;top:0;z-index:5;display:flex;gap:20px;align-items:center;padding:10px 20px;background:#000c;backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
 nav a{color:var(--mut);text-decoration:none;font-size:14px}nav a:hover{color:var(--tx)}
@@ -54,6 +54,26 @@ footer{text-align:center;color:var(--mut);padding:40px 16px;font-size:13px}
 details{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:8px}
 summary{cursor:pointer;font-weight:600}details p{color:var(--mut);margin:8px 0 0}
 .hero::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 0,#378fe933,transparent 60%),linear-gradient(#ffffff08 1px,transparent 1px) 0 0/100% 40px}
+h1,h2,h3,.logo{font-family:Sora,Inter,sans-serif}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:12px}
+@media(max-width:600px){.stats{grid-template-columns:repeat(2,1fr)}}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.stat b{display:block;font-size:20px;font-family:Sora,sans-serif}
+.bar{grid-column:1/-1;height:6px;background:#222;border-radius:9px;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#378fe9,#8b5cf6);transition:width .4s}
+.jc{display:flex;gap:12px;align-items:flex-start;transition:transform .15s,border-color .15s}
+.jc:hover{transform:translateY(-2px);border-color:#378fe988}
+.av{flex:none;width:44px;height:44px;border-radius:10px;display:grid;place-items:center;font-weight:700;background:linear-gradient(135deg,#378fe9,#8b5cf6)}
+.chip{display:inline-block;font-size:12px;padding:1px 9px;margin:4px 6px 0 0;border:1px solid var(--line);border-radius:99px;color:var(--mut)}
+.ring{flex:none;width:50px;height:50px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--blue) calc(var(--p)*1%),#222 0)}
+.ring span{width:38px;height:38px;border-radius:50%;background:var(--card);display:grid;place-items:center;font-weight:700;font-size:13px}
+.sk{height:84px;background:linear-gradient(90deg,#111,#1b1b22,#111);background-size:200% 100%;animation:sh 1.2s infinite}
+@keyframes sh{to{background-position:-200% 0}}
+@media(prefers-reduced-motion:reduce){.sk{animation:none}.jc{transition:none}}
+#toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,40px);opacity:0;background:#1d1d24;border:1px solid var(--blue);padding:10px 18px;border-radius:99px;transition:.25s;z-index:9;pointer-events:none}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+.drop{display:block;border:1px dashed var(--blue);border-radius:10px;padding:14px;text-align:center;cursor:pointer;margin-bottom:8px;transition:background .15s}
+.drop:hover,.drop.on{background:#378fe922}
 </style></head><body>
 <nav><a class="logo" href="#"><i class="dot"></i>JobPilot</a><a href="#app">Find jobs</a><a href="#track">Tracker</a><a href="#how">How it works</a><a href="#trust">Trust</a><a href="#pricing">Pricing</a></nav>
 <header class="hero">
@@ -62,17 +82,21 @@ summary{cursor:pointer;font-weight:600}details p{color:var(--mut);margin:8px 0 0
 <i class="sph" style="--h:#bff5ea;--m:#14b8a6;--d:#032e29;width:100px;height:100px;right:16%;bottom:8%;animation-delay:-4s"></i>
 <i class="sph" style="--h:#ffd9b8;--m:#f97316;--d:#431a03;width:56px;height:56px;left:17%;bottom:10%;animation-delay:-1s"></i>
 <div><h1>Easy to access. <span>Always available.</span> Easy to apply.</h1>
-<p>Find roles in Europe, the Netherlands, Italy and the US, tailor your resume to each one, and email the recruiter in minutes.</p>
+<p>Find roles in India, the Netherlands, Italy, Europe and the US, tailor your resume to each one, and email the recruiter in minutes.</p>
 <a href="#app"><button>Start applying</button></a></div></header>
 <main class="wrap" id="app">
 <aside class="side"><div class="panel"><h3>Your profile</h3>
 <input id="pass" type="password" placeholder="Access code">
-<textarea id="cv" rows="9" placeholder="Paste your 3-4 resumes here, separated by ---. Add portfolio text too."></textarea>
+<label class="drop" id="drop"><b>Upload resume PDFs</b><br><small>Click or drag up to 4 here</small><input id="pdf" type="file" accept="application/pdf" multiple hidden></label>
+<small id="pdfmsg" aria-live="polite"></small>
+<textarea id="cv" rows="9" placeholder="Your resume text appears here after you upload PDFs. You can also paste or edit it."></textarea>
 <input id="site" placeholder="Portfolio URL (added as a link)"></div></aside>
 <section>
+<div class="stats" id="stats"></div>
 <div class="panel"><h2>Find jobs</h2><div class="row" id="tabs"></div>
 <div class="row"><input id="q" value="pricing analyst, BI engineer, BI developer, Power BI developer, Tableau developer, SQL developer, Gen AI engineer, RAG engineer, LLM engineer, software developer" placeholder="Roles, separated by commas (up to 10)"><select id="city" style="display:none;width:auto;margin:0"><option value="">All India</option><option>Pune</option><option>Mumbai</option><option>Gurgaon</option><option>Hyderabad</option><option>Bengaluru</option><option>Delhi</option><option>Noida</option><option>Chennai</option><option>Kolkata</option><option>Ahmedabad</option></select><button onclick="search()">Find jobs</button><button class="g" onclick="scoreAll()">Score top 10</button></div>
-<div class="row"><label><small>Min fit %</small> <input id="thr" type="number" value="80" min="50" max="100" style="width:80px"></label><button onclick="batch()">Prepare batch (up to 50)</button></div></div>
+<div class="row"><label><small>Min fit %</small> <input id="thr" type="number" value="80" min="50" max="100" style="width:80px"></label><button onclick="batch()">Prepare batch (up to 50)</button></div>
+<div class="row" id="chips"></div></div>
 <div id="queue"></div><div id="list"></div><div id="kit"></div>
 <div class="panel"><h3>Tracker</h3><div id="track"></div></div>
 </section></main>
@@ -93,11 +117,13 @@ summary{cursor:pointer;font-weight:600}details p{color:var(--mut);margin:8px 0 0
 <details><summary>Is it free?</summary><p>Today, yes. Paid plans are planned and shown below as a preview.</p></details></section>
 <section id="pricing" style="padding:30px 0"><h2 style="text-align:center">Simple plans <small>(preview, not live yet)</small></h2>
 <div class="plans">
-<div class="plan"><h3>Starter</h3><b>$0</b><ul><li>Job search in 4 regions</li><li>Fit scoring</li><li>A few tailored resumes a month</li></ul><button class="g" disabled>Coming soon</button></div>
+<div class="plan"><h3>Starter</h3><b>$0</b><ul><li>Job search in 5 regions</li><li>Fit scoring</li><li>A few tailored resumes a month</li></ul><button class="g" disabled>Coming soon</button></div>
 <div class="plan hot"><h3>Pro</h3><b>$12<small>/mo</small></b><ul><li>Batch of 50 tailored applications</li><li>Recruiter email drafts</li><li>Application tracker</li></ul><button disabled>Coming soon</button></div>
 <div class="plan"><h3>Premium</h3><b>$29<small>/mo</small></b><ul><li>Everything in Pro</li><li>Verified recruiter emails</li><li>Gmail sending and follow-ups</li></ul><button class="g" disabled>Coming soon</button></div>
 </div></section>
 <footer>JobPilot. Example prices only.</footer>
+<div id="toast"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script>
 const $=id=>document.getElementById(id),L=k=>JSON.parse(localStorage.getItem(k)||'null'),S=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -108,11 +134,17 @@ async function ai1(task,j){
   const r=await fetch('/api/ai',{method:'POST',headers:{'content-type':'application/json','x-pass':$('pass').value},
     body:JSON.stringify({task,candidate:$('cv').value+'\nPortfolio: '+$('site').value,job:`${j.title} at ${j.company}\n${j.desc}`})});
   const d=await r.json();if(!r.ok)throw new Error(d.error);return d}
-async function search(){$('list').textContent='Searching...';
+async function search(){$('list').innerHTML='<div class="card sk"></div>'.repeat(3);
   try{jobs=await(await fetch('/api/jobs?q='+encodeURIComponent($('q').value)+'&r='+reg+'&w='+encodeURIComponent($('city').value))).json();render()}catch(e){$('list').textContent='Search failed, try again.'}}
-function render(){$('list').innerHTML=jobs.map((j,i)=>`<div class="card"><b>${esc(j.title)}</b>, ${esc(j.company)}<br><small>${esc(j.loc)} (${j.src})</small>
-${j.m?` <span class="s">${j.m.score}%</span><br><small>Missing: ${esc((j.m.missing||[]).join(', ')||'nothing major')}</small>`:''}
-<div class="row"><button onclick="score(${i})">Score</button><button class="g" onclick="kit(${i})">Tailor and draft email</button><a href="${esc(j.url)}" target="_blank" rel="noopener">Open posting</a></div></div>`).join('')||'No jobs found. Try a broader title. Netherlands, Italy and US tabs need the free Adzuna keys set in Vercel.'}
+const F={short:0,visa:0,remote:0},RX={short:/contract|temporary|interim|short[- ]term|freelance|fixed[- ]term|assignment|consultant/i,visa:/visa|sponsor|relocation|work permit|blue card|kennismigrant|highly skilled/i,remote:/remote|hybrid|work from home|anywhere/i},LBL={short:'Short-term / contract',visa:'Visa or relocation',remote:'Remote / hybrid'};
+function chips(){$('chips').innerHTML=Object.keys(F).map(k=>`<button class="${F[k]?'':'g'}" onclick="F.${k}^=1;chips();render()">${LBL[k]}</button>`).join('')}
+function render(){const v=jobs.map((j,i)=>[j,i]).filter(([j])=>Object.keys(F).every(k=>!F[k]||RX[k].test(j.title+' '+j.loc+' '+j.desc)));
+$('list').innerHTML=(jobs.length?`<small>${v.length} of ${jobs.length} jobs</small>`:'')+v.map(([j,i])=>`<div class="card jc"><div class="av">${esc((j.company||'?')[0])}</div><div style="flex:1;min-width:0"><b>${esc(j.title)}</b><br><small>${esc(j.company)} &middot; ${esc(j.loc)}</small><br><span class="chip">${esc(j.src)}</span>${RX.short.test(j.title+' '+j.desc)?'<span class="chip">Short-term</span>':''}${RX.visa.test(j.desc)?'<span class="chip">Visa / relocation</span>':''}${j.m?`<br><small>Missing: ${esc((j.m.missing||[]).join(', ')||'nothing major')}</small>`:''}
+<div class="row" style="margin-top:8px"><button onclick="score(${i})">Score</button><button class="g" onclick="kit(${i})">Tailor and draft email</button><a href="${esc(j.url)}" target="_blank" rel="noopener">Open posting</a></div></div>${j.m?`<div class="ring" style="--p:${j.m.score}"><span>${j.m.score}</span></div>`:''}</div>`).join('')||'No jobs match. Try a broader title, clear the filters, or check your Adzuna keys.'}
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),2200)}
+function stats(){const d=new Date().toLocaleDateString(),td=track.filter(t=>t.d==d).length,rp=track.filter(t=>['replied','interview','offer'].includes(t.s)).length,iv=track.filter(t=>['interview','offer'].includes(t.s)).length;
+let st=L('start');if(!st){st=Date.now();S('start',st)}const day=Math.min(15,Math.floor((Date.now()-st)/864e5)+1);
+$('stats').innerHTML=[['Sprint day',day+' of 15'],['Applied today',td+' / 10'],['Total applied',track.length],['Replies / interviews',rp+' / '+iv]].map(([a,b])=>`<div class="stat"><small>${a}</small><b>${b}</b></div>`).join('')+`<div class="bar"><i style="width:${Math.min(100,td*10)}%"></i></div>`}
 async function score(i){try{jobs[i].m=await ai('match',jobs[i]);render()}catch(e){alert(e.message)}}
 async function scoreAll(){for(let i=0;i<Math.min(jobs.length,10);i++)if(!jobs[i].m)await score(i);
   jobs.sort((a,b)=>(b.m?.score||0)-(a.m?.score||0));render()}
@@ -126,9 +158,9 @@ async function kit(i){const j=jobs[i];$('kit').textContent='Tailoring...';
   $('kit').scrollIntoView()}catch(e){$('kit').textContent=e.message}}
 function pdf(){const w=window.open();w.document.write('<pre style="font:13px/1.5 system-ui;white-space:pre-wrap">'+$('rs').innerHTML+'</pre>');w.print()}
 function mail(){location.href=`mailto:${$('to').value}?subject=${encodeURIComponent($('sub').value)}&body=${encodeURIComponent($('body').value)}`}
-function add(i){const j=jobs[i];track.unshift({t:j.title,c:j.company,u:j.url,d:new Date().toLocaleDateString(),s:'applied'});S('track',track);drawTrack()}
-function drawTrack(){$('track').innerHTML=track.map((t,i)=>`<div class="card"><a href="${esc(t.u)}" target="_blank" rel="noopener">${esc(t.t)}</a>, ${esc(t.c)} (${t.d})
-<select onchange="track[${i}].s=this.value;S('track',track)">${['applied','replied','interview','offer','rejected'].map(s=>`<option ${s==t.s?'selected':''}>${s}</option>`).join('')}</select></div>`).join('')||'Nothing yet.'}
+function add(i){toast('Marked as applied');const j=jobs[i];track.unshift({t:j.title,c:j.company,u:j.url,d:new Date().toLocaleDateString(),s:'applied'});S('track',track);drawTrack()}
+function drawTrack(){stats();$('track').innerHTML=track.map((t,i)=>`<div class="card"><a href="${esc(t.u)}" target="_blank" rel="noopener">${esc(t.t)}</a>, ${esc(t.c)} (${t.d})
+<select onchange="track[${i}].s=this.value;S('track',track);stats()">${['applied','replied','interview','offer','rejected'].map(s=>`<option ${s==t.s?'selected':''}>${s}</option>`).join('')}</select></div>`).join('')||'Nothing yet.'}
 const REGS={in:'India',nl:'Netherlands',it:'Italy',eu:'Europe',us:'US'};let reg='in',queue=[];
 function tabs(){$('tabs').innerHTML=Object.entries(REGS).map(([k,v])=>`<button class="${k==reg?'':'g'}" onclick="setReg('${k}')">${v}</button>`).join('');$('city').style.display=reg=='in'?'':'none'}
 function setReg(k){reg=k;tabs();if($('q').value)search()}
@@ -144,6 +176,12 @@ function drawQueue(){$('queue').innerHTML=`<h3>Ready to send (${queue.length})</
 <div class="row"><input id="qt${i}" placeholder="Recruiter email"><button onclick="qmail(${i})">Email</button><button class="g" onclick="qpdf(${i})">PDF</button><button class="g" onclick="qapply(${i})">Applied</button><a href="${esc(j.url)}" target="_blank" rel="noopener">Posting</a></div></div>`).join('')}
 function qmail(i){const j=queue[i];location.href=`mailto:${$('qt'+i).value}?subject=${encodeURIComponent(j.k.email_subject)}&body=${encodeURIComponent(j.k.email_body)}`}
 function qpdf(i){const w=window.open();w.document.write('<pre style="font:13px/1.5 system-ui;white-space:pre-wrap">'+esc(queue[i].k.resume_markdown)+'</pre>');w.print()}
-function qapply(i){const j=queue[i];track.unshift({t:j.title,c:j.company,u:j.url,d:new Date().toLocaleDateString(),s:'applied'});S('track',track);drawTrack();queue.splice(i,1);drawQueue()}
-drawTrack();tabs();
+function qapply(i){const j=queue[i];track.unshift({t:j.title,c:j.company,u:j.url,d:new Date().toLocaleDateString(),s:'applied'});S('track',track);drawTrack();toast('Marked as applied');queue.splice(i,1);drawQueue()}
+pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+async function readPdf(f){const d=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise;let t='';for(let i=1;i<=d.numPages;i++){const p=await(await d.getPage(i)).getTextContent();t+=p.items.map(x=>x.str).join(' ')+'\n'}return t.trim()}
+async function addPdfs(files){const m=$('pdfmsg'),out=[];for(const f of[...files].slice(0,4)){m.textContent='Reading '+f.name+'...';try{const t=await readPdf(f);if(t.length<80){toast(f.name+' looks scanned (no text). Use a text-based PDF.');continue}out.push('RESUME: '+f.name+'\n'+t)}catch(e){toast('Could not read '+f.name)}}
+if(out.length){const cv=$('cv');cv.value=(cv.value.trim()?cv.value.trim()+'\n---\n':'')+out.join('\n---\n');S('cv',cv.value);m.textContent=out.length+' resume(s) added. Review the text below.'}else m.textContent=''}
+$('pdf').onchange=e=>{addPdfs(e.target.files);e.target.value=''};
+const dz=$('drop');['dragover','dragenter'].forEach(v=>dz.addEventListener(v,e=>{e.preventDefault();dz.classList.add('on')}));['dragleave','drop'].forEach(v=>dz.addEventListener(v,e=>{e.preventDefault();dz.classList.remove('on')}));dz.addEventListener('drop',e=>addPdfs(e.dataTransfer.files));
+drawTrack();tabs();chips();
 </script></body></html>
