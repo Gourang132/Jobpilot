@@ -7,7 +7,7 @@ const words = x => x.split(/\s+/).map(w => w.replace(/[^a-z0-9]/g, '')).filter(B
 const adzuna = async (c, q, where) => {
   const { ADZUNA_ID: id, ADZUNA_KEY: key } = process.env;
   if (!id || !key) throw new Error('Adzuna keys are not set in Vercel (ADZUNA_ID and ADZUNA_KEY). Add them, then redeploy.');
-  const d = await fetch(`https://api.adzuna.com/v1/api/jobs/${c}/search/1?app_id=${id}&app_key=${key}&results_per_page=12&sort_by=date&what=${encodeURIComponent(q)}${where ? '&where=' + encodeURIComponent(where) : ''}`).then(r => r.json());
+  const d = await fetch(`https://api.adzuna.com/v1/api/jobs/${c}/search/1?app_id=${id}&app_key=${key}&results_per_page=50&sort_by=date&what_or=${encodeURIComponent(q)}${where ? '&where=' + encodeURIComponent(where) : ''}`).then(r => r.json());
   if (!Array.isArray(d.results)) throw new Error('Adzuna error: ' + (d.display || d.exception || 'bad response, check your keys or daily limit'));
   return d.results.map(j => ({ id: 'az' + j.id, src: 'Adzuna ' + c.toUpperCase(), title: j.title, company: j.company?.display_name, loc: j.location?.display_name, url: j.redirect_url, desc: strip(j.description) }));
 };
@@ -27,7 +27,8 @@ module.exports = async (req, res) => {
   const where = String(req.query.w || '').slice(0, 60);
   const fits = t => roles.some(x => words(x).every(w => new RegExp('\\b' + w + '\\b', 'i').test(t)));
   const tasks = [];
-  for (const c of REG[r]) for (const role of roles) tasks.push(adzuna(c, role, where));
+  const bag = [...new Set(roles.flatMap(words))].join(' ');
+  for (const c of REG[r]) tasks.push(adzuna(c, bag, where));
   if (REMOTE[r]) tasks.push(remotive(fits, REMOTE[r]));
   if (r === 'eu') tasks.push(arbeitnow(fits));
   const settled = await Promise.allSettled(tasks);
@@ -36,7 +37,7 @@ module.exports = async (req, res) => {
   const seen = new Set();
   const out = interleave(lists).filter(j => {
     const k = (j.company + '|' + j.title).toLowerCase();
-    if (EXCLUDE.test(j.title) || seen.has(k)) return false;
+    if (EXCLUDE.test(j.title) || !fits(j.title) || seen.has(k)) return false;
     seen.add(k);
     return true;
   });
