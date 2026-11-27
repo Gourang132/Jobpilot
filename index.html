@@ -97,6 +97,10 @@ h1,h2,h3,.logo{font-family:Sora,Inter,sans-serif}
 <div class="row"><input id="q" value="pricing analyst, BI engineer, BI developer, Power BI developer, Tableau developer, SQL developer, Gen AI engineer, RAG engineer, LLM engineer, software developer" placeholder="Roles, separated by commas (up to 10)"><select id="city" style="display:none;width:auto;margin:0"><option value="">All India</option><option>Pune</option><option>Mumbai</option><option>Gurgaon</option><option>Hyderabad</option><option>Bengaluru</option><option>Delhi</option><option>Noida</option><option>Chennai</option><option>Kolkata</option><option>Ahmedabad</option></select><button onclick="search()">Find jobs</button><button class="g" onclick="scoreAll()">Score top 10</button></div>
 <div class="row"><label><small>Min fit %</small> <input id="thr" type="number" value="80" min="50" max="100" style="width:80px"></label><button onclick="batch()">Prepare batch (up to 50)</button></div>
 <div class="row" id="chips"></div></div>
+<div class="panel"><h3>No API needed: search the big sites, then paste the job here</h3>
+<div class="row"><select id="role" style="flex:1;margin:0"></select><button class="g" onclick="site('li')">LinkedIn (24h)</button><button class="g" onclick="site('in')">Indeed</button><button class="g" onclick="site('nk')">Naukri</button><button class="g" onclick="site('fo')">Foundit</button><button class="g" onclick="site('go')">Google Jobs</button></div>
+<input id="mt" placeholder="Job title"><input id="mc" placeholder="Company"><input id="mu" placeholder="Job link (optional)">
+<textarea id="md" rows="5" placeholder="Paste the job description here"></textarea><button onclick="addManual()">Add this job</button></div>
 <div id="queue"></div><div id="list"></div><div id="kit"></div>
 <div class="panel"><h3>Tracker</h3><div id="track"></div></div>
 </section></main>
@@ -183,5 +187,13 @@ async function addPdfs(files){const m=$('pdfmsg'),out=[];for(const f of[...files
 if(out.length){const cv=$('cv');cv.value=(cv.value.trim()?cv.value.trim()+'\n---\n':'')+out.join('\n---\n');S('cv',cv.value);m.textContent=out.length+' resume(s) added ('+cv.value.length+' characters). Review the text below.'}else m.textContent=''}
 $('pdf').onchange=e=>{addPdfs(e.target.files);e.target.value=''};
 const dz=$('drop');['dragover','dragenter'].forEach(v=>dz.addEventListener(v,e=>{e.preventDefault();dz.classList.add('on')}));['dragleave','drop'].forEach(v=>dz.addEventListener(v,e=>{e.preventDefault();dz.classList.remove('on')}));dz.addEventListener('drop',e=>addPdfs(e.dataTransfer.files));
+function roles(){return $('q').value.split(/[,;\n]/).map(s=>s.trim()).filter(Boolean)}
+function fillRoles(){$('role').innerHTML=roles().map(r=>`<option>${esc(r)}</option>`).join('')}
+const LOC={in:['India','in.indeed.com'],nl:['Netherlands','nl.indeed.com'],it:['Italy','it.indeed.com'],eu:['Europe','www.indeed.com'],us:['United States','www.indeed.com']};
+function site(k){const ro=$('role').value,r=encodeURIComponent(ro),c=$('city').value,place=reg=='in'?(c||'India'):LOC[reg][0],pl=encodeURIComponent(place);
+const u={li:`https://www.linkedin.com/jobs/search/?keywords=${r}&location=${pl}&f_TPR=r86400`,in:`https://${LOC[reg][1]}/jobs?q=${r}&l=${pl}&fromage=1`,nk:`https://www.naukri.com/${ro.toLowerCase().replace(/[^a-z0-9]+/g,'-')}-jobs-in-${(c||'india').toLowerCase()}`,fo:`https://www.foundit.in/srp/results?query=${r}&locations=${pl}`,go:`https://www.google.com/search?q=${encodeURIComponent(ro+' jobs in '+place)}&ibp=htl;jobs`}[k];window.open(u,'_blank','noopener')}
+function addManual(){const t=$('mt').value.trim(),d=$('md').value.trim();if(!t||!d){toast('Add a title and the job description');return}
+jobs.unshift({id:'m'+Date.now(),src:'Added by you',title:t,company:$('mc').value.trim()||'Company',loc:'',url:$('mu').value.trim()||'#',desc:d.slice(0,3000)});render();['mt','mc','mu','md'].forEach(i=>$(i).value='');toast('Job added. Score it or tailor your resume.')}
+$('q').addEventListener('input',fillRoles);fillRoles();
 drawTrack();tabs();chips();
 </script></body></html>
