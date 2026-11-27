@@ -135,7 +135,7 @@ async function ai1(task,j){
     body:JSON.stringify({task,candidate:$('cv').value+'\nPortfolio: '+$('site').value,job:`${j.title} at ${j.company}\n${j.desc}`})});
   const d=await r.json();if(!r.ok)throw new Error(d.error);return d}
 async function search(){$('list').innerHTML='<div class="card sk"></div>'.repeat(3);
-  try{jobs=await(await fetch('/api/jobs?q='+encodeURIComponent($('q').value)+'&r='+reg+'&w='+encodeURIComponent($('city').value))).json();render()}catch(e){$('list').textContent='Search failed, try again.'}}
+  try{const r=await fetch('/api/jobs?q='+encodeURIComponent($('q').value)+'&r='+reg+'&w='+encodeURIComponent($('city').value));const d=await r.json();if(!r.ok||d.error)throw new Error(d.error||'Search failed');jobs=d;render()}catch(e){jobs=[];$('list').innerHTML='<div class="card">'+esc(e.message)+'</div>'}}
 const F={short:0,visa:0,remote:0},RX={short:/contract|temporary|interim|short[- ]term|freelance|fixed[- ]term|assignment|consultant/i,visa:/visa|sponsor|relocation|work permit|blue card|kennismigrant|highly skilled/i,remote:/remote|hybrid|work from home|anywhere/i},LBL={short:'Short-term / contract',visa:'Visa or relocation',remote:'Remote / hybrid'};
 function chips(){$('chips').innerHTML=Object.keys(F).map(k=>`<button class="${F[k]?'':'g'}" onclick="F.${k}^=1;chips();render()">${LBL[k]}</button>`).join('')}
 function render(){const v=jobs.map((j,i)=>[j,i]).filter(([j])=>Object.keys(F).every(k=>!F[k]||RX[k].test(j.title+' '+j.loc+' '+j.desc)));
@@ -180,7 +180,7 @@ function qapply(i){const j=queue[i];track.unshift({t:j.title,c:j.company,u:j.url
 pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 async function readPdf(f){const d=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise;let t='';for(let i=1;i<=d.numPages;i++){const p=await(await d.getPage(i)).getTextContent();t+=p.items.map(x=>x.str).join(' ')+'\n'}return t.trim()}
 async function addPdfs(files){const m=$('pdfmsg'),out=[];for(const f of[...files].slice(0,4)){m.textContent='Reading '+f.name+'...';try{const t=await readPdf(f);if(t.length<80){toast(f.name+' looks scanned (no text). Use a text-based PDF.');continue}out.push('RESUME: '+f.name+'\n'+t)}catch(e){toast('Could not read '+f.name)}}
-if(out.length){const cv=$('cv');cv.value=(cv.value.trim()?cv.value.trim()+'\n---\n':'')+out.join('\n---\n');S('cv',cv.value);m.textContent=out.length+' resume(s) added. Review the text below.'}else m.textContent=''}
+if(out.length){const cv=$('cv');cv.value=(cv.value.trim()?cv.value.trim()+'\n---\n':'')+out.join('\n---\n');S('cv',cv.value);m.textContent=out.length+' resume(s) added ('+cv.value.length+' characters). Review the text below.'}else m.textContent=''}
 $('pdf').onchange=e=>{addPdfs(e.target.files);e.target.value=''};
 const dz=$('drop');['dragover','dragenter'].forEach(v=>dz.addEventListener(v,e=>{e.preventDefault();dz.classList.add('on')}));['dragleave','drop'].forEach(v=>dz.addEventListener(v,e=>{e.preventDefault();dz.classList.remove('on')}));dz.addEventListener('drop',e=>addPdfs(e.dataTransfer.files));
 drawTrack();tabs();chips();
