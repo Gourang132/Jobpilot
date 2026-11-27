@@ -6,9 +6,10 @@ const words = x => x.split(/\s+/).map(w => w.replace(/[^a-z0-9]/g, '')).filter(B
 
 const adzuna = async (c, q, where) => {
   const { ADZUNA_ID: id, ADZUNA_KEY: key } = process.env;
-  if (!id || !key) return [];
+  if (!id || !key) throw new Error('Adzuna keys are not set in Vercel (ADZUNA_ID and ADZUNA_KEY). Add them, then redeploy.');
   const d = await fetch(`https://api.adzuna.com/v1/api/jobs/${c}/search/1?app_id=${id}&app_key=${key}&results_per_page=12&sort_by=date&what=${encodeURIComponent(q)}${where ? '&where=' + encodeURIComponent(where) : ''}`).then(r => r.json());
-  return (d.results || []).map(j => ({ id: 'az' + j.id, src: 'Adzuna ' + c.toUpperCase(), title: j.title, company: j.company?.display_name, loc: j.location?.display_name, url: j.redirect_url, desc: strip(j.description) }));
+  if (!Array.isArray(d.results)) throw new Error('Adzuna error: ' + (d.display || d.exception || 'bad response, check your keys or daily limit'));
+  return d.results.map(j => ({ id: 'az' + j.id, src: 'Adzuna ' + c.toUpperCase(), title: j.title, company: j.company?.display_name, loc: j.location?.display_name, url: j.redirect_url, desc: strip(j.description) }));
 };
 const remotive = async (fits, re) => {
   const d = await fetch('https://remotive.com/api/remote-jobs?limit=300').then(r => r.json());
@@ -29,7 +30,9 @@ module.exports = async (req, res) => {
   for (const c of REG[r]) for (const role of roles) tasks.push(adzuna(c, role, where));
   if (REMOTE[r]) tasks.push(remotive(fits, REMOTE[r]));
   if (r === 'eu') tasks.push(arbeitnow(fits));
-  const lists = (await Promise.allSettled(tasks)).map(x => (x.status === 'fulfilled' ? x.value : []));
+  const settled = await Promise.allSettled(tasks);
+  const lists = settled.map(x => (x.status === 'fulfilled' ? x.value : []));
+  const errs = settled.filter(x => x.status === 'rejected').map(x => String(x.reason && x.reason.message || x.reason));
   const seen = new Set();
   const out = interleave(lists).filter(j => {
     const k = (j.company + '|' + j.title).toLowerCase();
@@ -37,6 +40,7 @@ module.exports = async (req, res) => {
     seen.add(k);
     return true;
   });
+  if (!out.length && errs.length) return res.status(502).json({ error: errs.find(e => e.includes('Adzuna')) || errs[0] });
   res.setHeader('Cache-Control', 's-maxage=900');
   res.json(out.slice(0, 100));
 };
